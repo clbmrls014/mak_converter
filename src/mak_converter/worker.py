@@ -32,6 +32,7 @@ class ConversionWorker:
         self,
         files: list[Path],
         dest_dir: Path,
+        dest_relative_to: str = "exe",
         fmt: str = "JPEG",
         codec: str = "h264",
         on_progress: Callable[[ProgressEvent], None] | None = None,
@@ -39,6 +40,7 @@ class ConversionWorker:
     ) -> None:
         self._files = files
         self._dest_dir = dest_dir
+        self._dest_relative_to = dest_relative_to
         self._fmt = fmt
         self._codec = codec
         self._on_progress = on_progress or (lambda e: None)
@@ -63,10 +65,15 @@ class ConversionWorker:
             self._on_progress(ProgressEvent(src=src, status=FileStatus.CONVERTING))
             try:
                 ext = src.suffix.lower()
+
+                dest = self._dest_dir
+                if not self._dest_dir.is_absolute() and self._dest_relative_to == 'file':
+                    dest = src.parent.resolve() / self._dest_dir
+
                 if ext in _IMAGE_EXTENSIONS:
-                    convert_file(src, self._dest_dir, self._fmt)
+                    convert_file(src, dest, self._fmt)
                 elif ext in _VIDEO_EXTENSIONS:
-                    convert_video(src, self._dest_dir, self._codec)
+                    convert_video(src, dest, self._codec)
                 else:
                     raise ValueError(f"Unsupported file type '{src.suffix}'")
                 self._on_progress(ProgressEvent(src=src, status=FileStatus.DONE))

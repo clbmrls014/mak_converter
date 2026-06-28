@@ -74,6 +74,7 @@ class ConverterApp(TkinterDnD.Tk):
         self._fmt = tk.StringVar(value="JPEG")
         self._codec = tk.StringVar(value="h264")
         self._output_dir = tk.StringVar(value="./converted")
+        self._output_relative_to = tk.StringVar(value="exe")
 
         self._build_ui()
 
@@ -147,6 +148,12 @@ class ConverterApp(TkinterDnD.Tk):
         tk.Button(out_row, text="Browse", command=self._browse_output).pack(
             side="left", padx=(4, 0)
         )
+
+        destrel_row = tk.Frame(opt_frame)
+        destrel_row.pack(fill="x", pady=2)
+        tk.Label(destrel_row, text="Output relative to:", width=8, anchor="w").pack(side="left")
+        for val, label in (("exe", "executable"), ("file", "source file")):
+            tk.Radiobutton(destrel_row, text=label, variable=self._output_relative_to, value=val).pack(side="left")
 
         # Convert button
         self._convert_btn = tk.Button(
@@ -266,6 +273,7 @@ class ConverterApp(TkinterDnD.Tk):
         self._worker = ConversionWorker(
             files=list(self._queued),
             dest_dir=dest_dir,
+            dest_relative_to=self._output_relative_to.get(),
             fmt=self._fmt.get(),
             codec=self._codec.get(),
             on_progress=self._event_queue.put,
